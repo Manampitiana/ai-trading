@@ -51,5 +51,13 @@ def decide(candles, s):
         "BUY" if sign == 1 else "SELL",
         "Cassure récente, prix dans la zone et engulfing concordant.",
         "Valeurs estimées depuis l'image : à vérifier sur votre plateforme (spread, news).",
-        setup={"entry": entry, "stop_loss": round(stop, 2), "targets": targets, "rr": round(rr, 1)},
+        setup={"entry": entry, "stop_loss": round(stop, 5), "targets": targets, "rr": round(rr, 1)},
     )
+
+
+def scenarios(candles, swings):
+    """Niveaux à surveiller, à au moins une amplitude moyenne de bougie du prix (sinon c'est du bruit)."""
+    close, gap = candles[-1]["close"], 2 * tolerance(candles)
+    above = [s["price"] for s in swings if s["kind"] == "high" and s["price"] - close >= gap]
+    below = [s["price"] for s in swings if s["kind"] == "low" and close - s["price"] >= gap]
+    return {"up": min(above, default=None), "down": max(below, default=None)}

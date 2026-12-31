@@ -20,13 +20,14 @@ def read_candles(img, scale):
                 mask[max(y - 8, 0) : y + h + 2, max(x - 2, 0) : x + w + 8] = 0
 
     def price(y):
-        return round(scale["a"] * y + scale["b"], 2)
+        return round(scale["a"] * y + scale["b"], 5)
 
     found = []
     for color, mask in colors.items():
         mask[: int(height * 0.065)] = 0  # en-tête
         mask[:, int(width * 0.9) :] = 0  # axe des prix
         clean = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((4, 1), np.uint8))  # retire les pointillés
+        clean = np.roll(clean, -1, axis=0)  # un noyau pair décale le masque d'un pixel
         count, _, stats, _ = cv2.connectedComponentsWithStats(clean)
         for x, y, w, h, _ in stats[1:count]:
             if not (3 <= w <= 30 and h >= 4):

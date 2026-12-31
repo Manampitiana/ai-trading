@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { price } from '../price'
 import AnnotatedImage from '../components/AnnotatedImage'
 
 type Analysis = {
@@ -14,6 +15,7 @@ type Analysis = {
     annotated?: boolean
     structure?: {
       trend: string
+      scenarios?: { up: number | null; down: number | null }
       candles: number
       rule: string
       levels?: { kind: string; price: number; touches: number }[]
@@ -97,19 +99,19 @@ export default function History() {
                 <ul>
                   {a.quality.structure.events.map((e, i) => (
                     <li key={i} className={e.direction === 'bullish' ? 'text-bull' : 'text-bear'}>
-                      {e.type} {e.direction === 'bullish' ? 'haussier' : 'baissier'} au niveau ≈ {e.level.toFixed(2)}, il y a {e.candles_ago} bougies
+                      {e.type} {e.direction === 'bullish' ? 'haussier' : 'baissier'} au niveau ≈ {price(e.level)}, il y a {e.candles_ago} bougies
                     </li>
                   ))}
                 </ul>
                 <ul className="mt-2 text-ink/80">
                   {a.quality.structure.levels?.map((l) => (
-                    <li key={l.price}>{l.kind} ≈ {l.price.toFixed(2)} ({l.touches} touches)</li>
+                    <li key={l.price}>{l.kind} ≈ {price(l.price)} ({l.touches} touches)</li>
                   ))}
                   {a.quality.structure.order_blocks?.map((b) => (
-                    <li key={b.low}>Order Block {b.direction === 'bullish' ? 'haussier' : 'baissier'} ≈ {b.low.toFixed(2)} – {b.high.toFixed(2)}{b.mitigated && ', déjà revisité'}</li>
+                    <li key={b.low}>Order Block {b.direction === 'bullish' ? 'haussier' : 'baissier'} ≈ {price(b.low)} – {price(b.high)}{b.mitigated && ', déjà revisité'}</li>
                   ))}
                   {a.quality.structure.retests?.map((r, i) => (
-                    <li key={i}>Retest {r.failed ? 'échoué' : 'tenu'} de ≈ {r.level.toFixed(2)}, il y a {r.candles_ago} bougies</li>
+                    <li key={i}>Retest {r.failed ? 'échoué' : 'tenu'} de ≈ {price(r.level)}, il y a {r.candles_ago} bougies</li>
                   ))}
                   {a.quality.structure.engulfings?.map((g) => (
                     <li key={g.candles_ago}>Engulfing {g.direction === 'bullish' ? 'haussier' : 'baissier'}, il y a {g.candles_ago} bougies</li>
@@ -117,13 +119,28 @@ export default function History() {
                 </ul>
               </div>
             )}
+            {a.quality?.structure?.scenarios && (
+              <div className="grid w-full gap-3 text-sm sm:grid-cols-2">
+                {([['haussier', a.quality.structure.scenarios.up, a.quality.structure.scenarios.down, 'au-dessus', 'en dessous', 'border-bull'],
+                  ['baissier', a.quality.structure.scenarios.down, a.quality.structure.scenarios.up, 'en dessous', 'au-dessus', 'border-bear']] as const).map(([name, go, stop, goSide, stopSide, border]) => (
+                  <div key={name} className={`border-l-4 bg-paper p-3 ${border}`}>
+                    <p className="font-medium">Scénario {name}</p>
+                    <p>Activation : {go === null ? 'aucun niveau visible' : `clôture ${goSide} de ≈ ${price(go)}`}</p>
+                    <p>Invalidation : {stop === null ? 'aucun niveau visible' : `clôture ${stopSide} de ≈ ${price(stop)}`}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {a.quality?.structure?.engulfings?.length === 0 && (
+              <p className="w-full text-sm text-ink/70">Confirmation : aucun engulfing sur les 3 dernières bougies clôturées.</p>
+            )}
             {a.quality?.structure?.decision && (
               <div className="w-full rounded-md border-l-4 border-ink bg-paper p-3 text-sm">
                 <p className="mb-1 font-medium text-wait">Expérimental : ces règles ont perdu sur les données de 2025 (-17,4R sur 115 trades). Ne tradez pas sur ce seul signal.</p>
                 {a.quality.structure.decision.reasons.map((r) => <p key={r}>{r}</p>)}
                 {a.quality.structure.decision.setup && (
                   <p className="mt-1 font-medium">
-                    Entry {a.quality.structure.decision.setup.entry.toFixed(2)}, SL {a.quality.structure.decision.setup.stop_loss.toFixed(2)}, {a.quality.structure.decision.setup.targets.map((t, i) => `TP${i + 1} ${t.toFixed(2)}`).join(', ')}, R:R 1:{a.quality.structure.decision.setup.rr}
+                    Entry {price(a.quality.structure.decision.setup.entry)}, SL {price(a.quality.structure.decision.setup.stop_loss)}, {a.quality.structure.decision.setup.targets.map((t, i) => `TP${i + 1} ${price(t)}`).join(', ')}, R:R 1:{a.quality.structure.decision.setup.rr}
                   </p>
                 )}
               </div>

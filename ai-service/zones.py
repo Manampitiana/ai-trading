@@ -15,7 +15,7 @@ def support_resistance(candles, swings):
             groups.append([price])
     close = candles[-1]["close"]
     levels = [
-        {"price": round(sum(g) / len(g), 2), "touches": len(g)} for g in groups if len(g) >= 2
+        {"price": round(sum(g) / len(g), 5), "touches": len(g)} for g in groups if len(g) >= 2
     ]
     for level in levels:
         level["kind"] = "support" if level["price"] < close else "résistance"

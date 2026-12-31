@@ -7,7 +7,7 @@ from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 
 from annotate import draw, find_fvg
 from candles import read_candles
-from decision import decide
+from decision import decide, scenarios
 from ocr import read_chart
 from structure import analyse
 from zones import engulfings, order_blocks, retests, support_resistance
@@ -62,6 +62,7 @@ def quality(image: UploadFile = File(...), x_api_key: str = Header("")):
             structure["retests"] = retests(closed, structure["events"])
             structure["engulfings"] = engulfings(closed)
             structure["decision"] = decide(closed, structure)
+            structure["scenarios"] = scenarios(closed, structure["swings"])
             annotated = draw(img, found[:-1], structure, ocr["scale"])
 
     return {

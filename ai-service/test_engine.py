@@ -1,0 +1,55 @@
+"""Tests de non-régression. Lancer : python -m pytest"""
+import cv2
+import numpy as np
+
+from candles import read_candles
+from decision import decide, scenarios
+from structure import analyse
+from zones import engulfings, retests
+
+
+def k(close, spread=1.0, color="bull"):
+    return {"open": close, "high": close + spread, "low": close - spread, "close": close, "color": color}
+
+
+def test_les_anciens_sommets_non_casses_restent_surveilles():
+    path = [10, 12, 14, 20, 14, 12, 10, 6, 9, 11, 16, 11, 9, 7, 3, 6, 9, 12, 15, 18, 22, 25]
+    result = analyse([k(p) for p in path])
+    assert [(e["direction"], e["level"]) for e in result["events"]][-2:] == [("bullish", 17), ("bullish", 21)]
+    assert result["trend"] == "en transition"
+
+
+def test_retest_echoue_si_la_cloture_repasse_le_niveau():
+    candles = [k(105), k(101), k(97)]
+    found = retests(candles, [{"at": 0, "level": 100, "direction": "bullish"}])
+    assert found[0]["failed"] is True
+
+
+def test_engulfing_haussier():
+    previous = {"open": 11, "close": 10, "high": 11, "low": 10, "color": "bear"}
+    current = {"open": 10, "close": 12, "high": 12, "low": 10, "color": "bull"}
+    assert engulfings([previous, current])[0]["direction"] == "bullish"
+
+
+def test_pas_de_cassure_recente_donne_no_trade():
+    assert decide([k(100)] * 5, {"events": []})["decision"] == "NO TRADE"
+
+
+def test_scenarios_ignorent_les_niveaux_trop_proches():
+    swings = [{"kind": "high", "price": p} for p in (100.5, 105)] + [{"kind": "low", "price": p} for p in (99.5, 95)]
+    assert scenarios([k(100)] * 5, swings) == {"up": 105, "down": 95}
+
+
+def test_lecture_forex_a_5_decimales_et_icone_ignoree():
+    img = np.full((600, 1000, 3), 255, np.uint8)
+    for i in range(40):
+        x = 50 + i * 10
+        cv2.rectangle(img, (x, 300), (x + 5, 330), (108, 123, 15), -1)
+    cv2.circle(img, (460, 500), 9, (176, 39, 156), 2)  # icône violette
+    cv2.circle(img, (467, 492), 3, (69, 54, 242), -1)  # pastille rouge
+
+    candles = read_candles(img, {"a": -0.00001, "b": 1.06})
+
+    assert len(candles) == 40
+    assert {c["color"] for c in candles} == {"bull"}
+    assert candles[0]["high"] == 1.057

@@ -19,7 +19,7 @@ def find_fvg(candles, margin):
         else:
             continue
         if high - low > margin:
-            zones.append({"direction": direction, "low": round(low, 2), "high": round(high, 2), "index": i})
+            zones.append({"direction": direction, "low": round(low, 5), "high": round(high, 5), "index": i})
     return zones[-3:]
 
 
@@ -58,6 +58,18 @@ def draw(img, candles, structure, scale):
         for name, price, color in lines:
             cv2.line(out, (end - 60, y(price)), (end, y(price)), color, 2)
             text(name, end + 24, y(price) + 4, color)
+
+    for retest in structure["retests"]:
+        px = x(len(candles) - retest["candles_ago"])
+        color = RED if retest["failed"] else GREEN
+        cv2.circle(out, (px, y(retest["level"])), 6, color, 1, cv2.LINE_AA)
+        text("RT echoue" if retest["failed"] else "RT", px - 6, y(retest["level"]) + 18, color)
+
+    for engulfing in structure["engulfings"]:
+        index = len(candles) - engulfing["candles_ago"]
+        bullish = engulfing["direction"] == "bullish"
+        py = y(candles[index]["low"]) + 22 if bullish else y(candles[index]["high"]) - 14
+        text("ENG", x(index) - 10, py, GREEN if bullish else RED)
 
     for swing in structure["swings"]:
         offset = -7 if swing["kind"] == "high" else 7
