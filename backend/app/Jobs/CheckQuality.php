@@ -46,7 +46,7 @@ class CheckQuality implements ShouldQueue
         return Http::withHeaders(['X-Api-Key' => config('ai.key')])
             ->timeout(60)
             ->attach('image', Storage::disk('local')->get($path), basename($path))
-            ->post(config('ai.url').'/quality')
+            ->post(config('ai.url').'/quality', ['strategies' => implode(',', $this->analysis->strategies)])
             ->throw()
             ->json();
     }

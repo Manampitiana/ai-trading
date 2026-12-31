@@ -11,3 +11,7 @@
 
 body { @apply bg-paper text-ink font-sans antialiased; }
 :focus-visible { @apply outline-2 outline-offset-2 outline-ink; }
+
+button:not(:disabled), label:has(input[type='checkbox']) { cursor: pointer; }
+html { -webkit-text-size-adjust: 100%; }
+img { max-width: 100%; }

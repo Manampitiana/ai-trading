@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { price } from '../price'
+import Badge from '../components/Badge'
 import AnnotatedImage from '../components/AnnotatedImage'
 
 type Analysis = {
   id: string
   created_at: string
   decision: string | null
+  strategies: string[]
   status: string
   quality: {
     issues: string[]
@@ -15,6 +17,7 @@ type Analysis = {
     annotated?: boolean
     structure?: {
       trend: string
+      fibonacci?: { high: number; low: number; levels: { ratio: number; price: number }[] } | null
       scenarios?: { up: number | null; down: number | null }
       candles: number
       rule: string
@@ -34,6 +37,8 @@ type Analysis = {
   inputs: { timeframe: string }[]
 }
 
+const uses = (a: Analysis, name: string) => a.strategies.some((s) => s.startsWith(name))
+
 const labels: Record<string, string> = {
   draft: 'En attente d’analyse',
   queued: 'En file d’attente',
@@ -46,6 +51,7 @@ export default function History() {
   const [items, setItems] = useState<Analysis[] | null>(null)
   const [error, setError] = useState('')
   const [opened, setOpened] = useState('')
+  const [search, setSearch] = useState('')
 
   async function remove(id: string) {
     if (!window.confirm('Supprimer cette analyse et ses images ?')) return
@@ -74,14 +80,20 @@ export default function History() {
           Aucune analyse enregistrée. <Link to="/analyse" className="underline">Analyser un graphique</Link>
         </p>
       )}
-      <ul className="mt-6 divide-y divide-slate-200 rounded-lg bg-white empty:hidden">
-        {items?.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
-            <span className="font-medium">{a.asset.symbol} {a.inputs[0]?.timeframe}</span>
-            <span className="text-sm text-ink/70">{new Date(a.created_at).toLocaleString('fr-FR')}</span>
-            <span className="text-sm">{a.decision ?? labels[a.status]}{(a.decision === 'BUY' || a.decision === 'SELL') && ' (expérimental)'}</span>
+      {!!items?.length && (
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Rechercher" placeholder="Rechercher un symbole ou une décision" className="mt-6 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base sm:max-w-sm" />
+      )}
+      <ul className="mt-4 space-y-3">
+        {items?.filter((a) => `${a.asset.symbol} ${a.inputs[0]?.timeframe} ${a.decision ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())).map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:py-3">
+            <span className="mr-auto">
+              <span className="block font-semibold">{a.asset.symbol} <span className="font-normal text-ink/60">{a.inputs[0]?.timeframe}</span></span>
+              <span className="block text-xs text-ink/60">{new Date(a.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+            </span>
+            <Badge value={a.decision ?? labels[a.status]} />
+            {(a.decision === 'BUY' || a.decision === 'SELL') && <span className="text-xs text-wait">expérimental</span>}
             {a.quality?.issues.map((issue) => <p key={issue} className="w-full text-sm text-wait">{issue}</p>)}
-            <div className="flex w-full gap-4 text-sm">
+            <div className="flex w-full justify-between gap-5 border-t border-slate-100 pt-1 text-sm sm:w-auto sm:border-0 sm:pt-0">
               <button type="button" onClick={() => setOpened(opened === a.id ? '' : a.id)} aria-expanded={opened === a.id} className="py-2 underline">
                 {opened === a.id ? 'Masquer les détails' : 'Voir les détails'}
               </button>
@@ -96,28 +108,33 @@ export default function History() {
             {a.quality?.structure && (
               <div className="w-full text-sm">
                 <p>Tendance {a.quality.structure.trend}, {a.quality.structure.candles} bougies lues. {a.quality.structure.rule}.</p>
-                <ul>
+                {uses(a, 'Structure') && <ul>
                   {a.quality.structure.events.map((e, i) => (
                     <li key={i} className={e.direction === 'bullish' ? 'text-bull' : 'text-bear'}>
                       {e.type} {e.direction === 'bullish' ? 'haussier' : 'baissier'} au niveau ≈ {price(e.level)}, il y a {e.candles_ago} bougies
                     </li>
                   ))}
-                </ul>
+                </ul>}
                 <ul className="mt-2 text-ink/80">
-                  {a.quality.structure.levels?.map((l) => (
+                  {a.quality.structure.levels?.filter(() => uses(a, 'Price Action')).map((l) => (
                     <li key={l.price}>{l.kind} ≈ {price(l.price)} ({l.touches} touches)</li>
                   ))}
-                  {a.quality.structure.order_blocks?.map((b) => (
+                  {a.quality.structure.order_blocks?.filter(() => uses(a, 'Smart Money')).map((b) => (
                     <li key={b.low}>Order Block {b.direction === 'bullish' ? 'haussier' : 'baissier'} ≈ {price(b.low)} – {price(b.high)}{b.mitigated && ', déjà revisité'}</li>
                   ))}
-                  {a.quality.structure.retests?.map((r, i) => (
+                  {a.quality.structure.retests?.filter(() => uses(a, 'Price Action')).map((r, i) => (
                     <li key={i}>Retest {r.failed ? 'échoué' : 'tenu'} de ≈ {price(r.level)}, il y a {r.candles_ago} bougies</li>
                   ))}
-                  {a.quality.structure.engulfings?.map((g) => (
+                  {a.quality.structure.engulfings?.filter(() => uses(a, 'Price Action')).map((g) => (
                     <li key={g.candles_ago}>Engulfing {g.direction === 'bullish' ? 'haussier' : 'baissier'}, il y a {g.candles_ago} bougies</li>
                   ))}
                 </ul>
               </div>
+            )}
+            {uses(a, 'Fibonacci') && a.quality?.structure?.fibonacci && (
+              <p className="w-full text-sm">
+                Fibonacci, de ≈ {price(a.quality.structure.fibonacci.low)} à ≈ {price(a.quality.structure.fibonacci.high)} : {a.quality.structure.fibonacci.levels.map((l) => `${l.ratio} → ${price(l.price)}`).join(', ')}
+              </p>
             )}
             {a.quality?.structure?.scenarios && (
               <div className="grid w-full gap-3 text-sm sm:grid-cols-2">

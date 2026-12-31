@@ -5,7 +5,7 @@ import numpy as np
 from candles import read_candles
 from decision import decide, scenarios
 from structure import analyse
-from zones import engulfings, retests
+from zones import engulfings, fibonacci, retests
 
 
 def k(close, spread=1.0, color="bull"):
@@ -53,3 +53,9 @@ def test_lecture_forex_a_5_decimales_et_icone_ignoree():
     assert len(candles) == 40
     assert {c["color"] for c in candles} == {"bull"}
     assert candles[0]["high"] == 1.057
+
+
+def test_fibonacci_sur_un_mouvement_haussier():
+    result = fibonacci([{"kind": "low", "price": 100, "index": 1}, {"kind": "high", "price": 200, "index": 9}])
+    assert result["levels"][1] == {"ratio": 0.5, "price": 150}
+    assert result["levels"][2]["price"] == 138.2

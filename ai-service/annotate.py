@@ -29,7 +29,18 @@ def draw(img, candles, structure, scale):
     x = lambda index: int(candles[index]["x"])
     end = x(len(candles) - 1)
 
+    placed = []  # rectangles déjà occupés par une étiquette
+
     def text(value, px, py, color):
+        (w, h), _ = cv2.getTextSize(value, cv2.FONT_HERSHEY_SIMPLEX, 0.4, 1)
+        # décale l'étiquette vers le haut ou le bas jusqu'à trouver une place libre
+        for shift in (0, -12, 12, -24, 24, -36, 36, -48, 48):
+            box = (px, py + shift - h, px + w, py + shift + 2)
+            if not any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in placed):
+                py += shift
+                break
+        placed.append((px, py - h, px + w, py + 2))
+        cv2.putText(out, value, (px, py), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 3, cv2.LINE_AA)  # halo
         cv2.putText(out, value, (px, py), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1, cv2.LINE_AA)
 
     layer = out.copy()
@@ -63,13 +74,20 @@ def draw(img, candles, structure, scale):
         px = x(len(candles) - retest["candles_ago"])
         color = RED if retest["failed"] else GREEN
         cv2.circle(out, (px, y(retest["level"])), 6, color, 1, cv2.LINE_AA)
-        text("RT echoue" if retest["failed"] else "RT", px - 6, y(retest["level"]) + 18, color)
+        text("RT x" if retest["failed"] else "RT", px - 6, y(retest["level"]) + 18, color)
 
     for engulfing in structure["engulfings"]:
         index = len(candles) - engulfing["candles_ago"]
         bullish = engulfing["direction"] == "bullish"
         py = y(candles[index]["low"]) + 22 if bullish else y(candles[index]["high"]) - 14
         text("ENG", x(index) - 10, py, GREEN if bullish else RED)
+
+    fib = structure.get("fibonacci")
+    if fib:
+        for level in fib["levels"]:
+            py = y(level["price"])
+            cv2.line(out, (x(fib["from"]), py), (end, py), (150, 60, 150), 1, cv2.LINE_AA)
+            text(f"Fib {level['ratio']}", x(fib["from"]), py - 3, (150, 60, 150))
 
     for swing in structure["swings"]:
         offset = -7 if swing["kind"] == "high" else 7

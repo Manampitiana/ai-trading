@@ -70,3 +70,23 @@ def engulfings(candles, recent=3):
             direction = "bullish" if cur["color"] == "bull" else "bearish"
             found.append({"direction": direction, "candles_ago": len(candles) - i})
     return found
+
+
+def fibonacci(swings):
+    """Retracements entre le dernier swing high et le dernier swing low confirmés."""
+    high = next((s for s in reversed(swings) if s["kind"] == "high"), None)
+    low = next((s for s in reversed(swings) if s["kind"] == "low"), None)
+    if not high or not low or high["price"] <= low["price"]:
+        return None
+    up = low["index"] < high["index"]
+    size = high["price"] - low["price"]
+    return {
+        "direction": "bullish" if up else "bearish",
+        "high": high["price"],
+        "low": low["price"],
+        "from": min(high["index"], low["index"]),
+        "levels": [
+            {"ratio": r, "price": round(high["price"] - r * size if up else low["price"] + r * size, 5)}
+            for r in (0.382, 0.5, 0.618, 0.786)
+        ],
+    }

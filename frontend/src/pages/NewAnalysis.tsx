@@ -79,15 +79,17 @@ export default function NewAnalysis() {
           {file && <button type="button" onClick={() => { setFile(null); setWarning('') }} className="mt-2 py-2 underline">Supprimer l’image</button>}
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 lg:self-start">
+          <div className="grid grid-cols-2 gap-3">
           <label className="block">Symbole
             <input name="symbol" required maxLength={20} className={field} placeholder="EURUSD" />
           </label>
           <label className="block">Timeframe
-            <select name="timeframe" className={field} defaultValue="H1">
+            <select name="timeframe" className={field} defaultValue="M15">
               {['H4', 'H1', 'M15', 'M5'].map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
+          </div>
           <fieldset className="rounded-md border border-slate-300 p-3">
             <legend className="px-1">Contexte (facultatif)</legend>
             <label className="block">Timeframe du contexte
@@ -98,16 +100,19 @@ export default function NewAnalysis() {
               </select>
             </label>
             <label className="mt-3 block">Capture du même symbole, prise au même moment
-              <input name="context_image" type="file" accept={TYPES.join(',')} className="mt-1 block w-full text-sm" />
+              <input name="context_image" type="file" accept={TYPES.join(',')} className="mt-2 block w-full text-sm text-ink/70 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" />
             </label>
           </fieldset>
           <fieldset>
-            <legend>Stratégies</legend>
+            <legend className="font-medium">Stratégies</legend>
+            <p className="text-xs text-ink/60">Choisissent ce qui est affiché. La décision utilise toujours les mêmes règles.</p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-1">
             {STRATEGIES.map((s) => (
               <label key={s} className="flex items-center gap-3 py-2">
                 <input type="checkbox" name="strategies[]" value={s} defaultChecked className="size-5 accent-ink" /> {s}
               </label>
             ))}
+            </div>
           </fieldset>
           <button disabled={busy || !file} className="w-full rounded-md bg-ink px-5 py-3 font-medium text-white disabled:opacity-50">
             {busy ? 'Enregistrement…' : 'Enregistrer l’analyse'}

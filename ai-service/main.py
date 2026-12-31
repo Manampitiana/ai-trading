@@ -3,14 +3,14 @@ import secrets
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 
 from annotate import draw, find_fvg
 from candles import read_candles
 from decision import decide, scenarios
 from ocr import read_chart
 from structure import analyse
-from zones import engulfings, order_blocks, retests, support_resistance
+from zones import engulfings, fibonacci, order_blocks, retests, support_resistance
 
 API_KEY = os.environ.get("AI_SERVICE_KEY", "")
 app = FastAPI(title="AI Trading Analyzer - service IA")
@@ -26,7 +26,7 @@ def count_candle_shapes(img) -> int:
 
 
 @app.post("/quality")
-def quality(image: UploadFile = File(...), x_api_key: str = Header("")):
+def quality(image: UploadFile = File(...), strategies: str = Form(""), x_api_key: str = Header("")):
     if not API_KEY or not secrets.compare_digest(x_api_key.encode(), API_KEY.encode()):
         raise HTTPException(401, "Clé invalide")
 
@@ -63,7 +63,17 @@ def quality(image: UploadFile = File(...), x_api_key: str = Header("")):
             structure["engulfings"] = engulfings(closed)
             structure["decision"] = decide(closed, structure)
             structure["scenarios"] = scenarios(closed, structure["swings"])
-            annotated = draw(img, found[:-1], structure, ocr["scale"])
+            # les stratégies choisissent ce qui est affiché ; la décision utilise toutes les règles
+            chosen = lambda name: not strategies or name in strategies
+            structure["fibonacci"] = fibonacci(structure["swings"]) if chosen("Fibonacci") else None
+            hidden = []
+            if not chosen("Structure"):
+                hidden += ["events", "swings"]
+            if not chosen("Smart Money"):
+                hidden += ["fvg", "order_blocks"]
+            if not chosen("Price Action"):
+                hidden += ["levels", "retests", "engulfings"]
+            annotated = draw(img, found[:-1], {**structure, **{key: [] for key in hidden}}, ocr["scale"])
 
     return {
         "readable": not blocking,

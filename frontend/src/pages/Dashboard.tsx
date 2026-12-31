@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import Badge from '../components/Badge'
 
 type Analysis = { id: string; created_at: string; decision: string | null; asset: { symbol: string }; inputs: { timeframe: string }[] }
 type Trade = { mode: string; r: number | null }
@@ -42,7 +43,7 @@ export default function Dashboard() {
           <li key={a.id} className="flex flex-wrap justify-between gap-2 p-4">
             <span className="font-medium">{a.asset.symbol} {a.inputs[0]?.timeframe}</span>
             <span className="text-sm text-ink/70">{new Date(a.created_at).toLocaleString('fr-FR')}</span>
-            <span className="text-sm">{a.decision ?? 'En attente'}</span>
+            <Badge value={a.decision ?? 'En attente'} />
           </li>
         ))}
       </ul>
