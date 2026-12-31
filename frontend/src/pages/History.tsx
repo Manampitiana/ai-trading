@@ -10,6 +10,7 @@ type Analysis = {
   status: string
   quality: {
     issues: string[]
+    context?: { timeframe: string; direction: string | null; annotated?: boolean } | null
     annotated?: boolean
     structure?: {
       trend: string
@@ -85,6 +86,11 @@ export default function History() {
               <button type="button" onClick={() => remove(a.id)} className="py-2 text-bear underline">Supprimer</button>
             </div>
             {opened === a.id && (<>
+            {a.quality?.context && (
+              <p className="w-full text-sm font-medium">
+                Contexte {a.quality.context.timeframe} : {a.quality.context.direction === 'bullish' ? 'dernière cassure haussière' : a.quality.context.direction === 'bearish' ? 'dernière cassure baissière' : 'non lisible'}.
+              </p>
+            )}
             {a.quality?.structure && (
               <div className="w-full text-sm">
                 <p>Tendance {a.quality.structure.trend}, {a.quality.structure.candles} bougies lues. {a.quality.structure.rule}.</p>
@@ -123,6 +129,7 @@ export default function History() {
               </div>
             )}
             {a.quality?.annotated && <AnnotatedImage id={a.id} />}
+            {a.quality?.context?.annotated && <AnnotatedImage id={a.id} context={a.quality.context.timeframe} />}
             {a.quality?.ocr && (
               <p className="w-full text-sm text-ink/70">
                 Timeframe lu : {a.quality.ocr.timeframe ?? 'illisible'}. Échelle des prix : {a.quality.ocr.scale ? `calibrée sur ${a.quality.ocr.scale.labels} repères` : 'non fiable'}.

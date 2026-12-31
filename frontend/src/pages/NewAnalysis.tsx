@@ -88,6 +88,19 @@ export default function NewAnalysis() {
               {['H4', 'H1', 'M15', 'M5'].map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
+          <fieldset className="rounded-md border border-slate-300 p-3">
+            <legend className="px-1">Contexte (facultatif)</legend>
+            <label className="block">Timeframe du contexte
+              <select name="context_timeframe" className={field}>
+                <option>H4</option>
+                <option>H1</option>
+                <option>M15</option>
+              </select>
+            </label>
+            <label className="mt-3 block">Capture du même symbole, prise au même moment
+              <input name="context_image" type="file" accept={TYPES.join(',')} className="mt-1 block w-full text-sm" />
+            </label>
+          </fieldset>
           <fieldset>
             <legend>Stratégies</legend>
             {STRATEGIES.map((s) => (

@@ -23,7 +23,7 @@ class AnalysisController extends Controller
     public function annotated(Request $request, AnalysisSession $analysis)
     {
         abort_unless($analysis->user_id === $request->user()->id, 404);
-        $path = dirname($analysis->inputs()->firstOrFail()->file_path).'/annotated.png';
+        $path = dirname($analysis->inputs()->firstOrFail()->file_path).($request->query('type') === 'context' ? '/context.png' : '/annotated.png');
         abort_unless(Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->response($path);
@@ -44,6 +44,8 @@ class AnalysisController extends Controller
             'image' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
             'symbol' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9.\/_-]+$/'],
             'timeframe' => ['required', 'in:H4,H1,M15,M5'],
+            'context_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
+            'context_timeframe' => ['required_with:context_image', 'in:H4,H1,M15', 'different:timeframe'],
             'strategies' => ['required', 'array', 'min:1'],
             'strategies.*' => ['string', 'max:50'],
         ]);
@@ -60,6 +62,14 @@ class AnalysisController extends Controller
                 'input_type' => 'screenshot',
                 'file_path' => $request->file('image')->store('analyses/'.$analysis->id, 'local'),
             ]);
+
+            if ($request->hasFile('context_image')) {
+                $analysis->inputs()->create([
+                    'timeframe' => $data['context_timeframe'],
+                    'input_type' => 'screenshot',
+                    'file_path' => $request->file('context_image')->store('analyses/'.$analysis->id, 'local'),
+                ]);
+            }
 
             return $analysis;
         });

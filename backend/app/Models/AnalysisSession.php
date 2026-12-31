@@ -23,6 +23,6 @@ class AnalysisSession extends Model
 
     public function inputs()
     {
-        return $this->hasMany(AnalysisInput::class, 'analysis_id');
+        return $this->hasMany(AnalysisInput::class, 'analysis_id')->orderBy('id');
     }
 }

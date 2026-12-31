@@ -11,6 +11,14 @@ def read_candles(img, scale):
         "bear": cv2.inRange(hsv, (0, 100, 60), (8, 255, 255)) | cv2.inRange(hsv, (170, 100, 60), (179, 255, 255)),
     }
 
+    # l'icône violette (éclair) porte une pastille rouge : on efface cette zone
+    purple = cv2.inRange(hsv, (125, 60, 60), (165, 255, 255))
+    count, _, stats, _ = cv2.connectedComponentsWithStats(purple)
+    for x, y, w, h, _ in stats[1:count]:
+        if 12 <= w <= 30 and 12 <= h <= 30:
+            for mask in colors.values():
+                mask[max(y - 8, 0) : y + h + 2, max(x - 2, 0) : x + w + 8] = 0
+
     def price(y):
         return round(scale["a"] * y + scale["b"], 2)
 
@@ -39,10 +47,20 @@ def read_candles(img, scale):
 
     found.sort(key=lambda item: item[0])
     if len(found) > 2:
-        # les bougies sont régulièrement espacées : un grand vide marque les étiquettes de l'axe
-        xs = [x for x, _ in found]
-        pitch = float(np.median(np.diff(xs)))
-        end = next((i for i in range(1, len(xs)) if xs[i] - xs[i - 1] > 5 * pitch), len(xs))
-        found = found[:end]
+        # les bougies sont régulièrement espacées
+        pitch = float(np.median(np.diff([x for x, _ in found])))
+        kept = [found[0]]
+        for x, candle in found[1:]:
+            gap, previous = x - kept[-1][0], kept[-1][1]
+            if gap > 5 * pitch:  # grand vide : étiquettes de l'axe
+                break
+            if gap >= 0.75 * pitch:
+                kept.append((x, candle))
+            elif candle["low"] <= previous["high"] and candle["high"] >= previous["low"]:
+                # deux morceaux d'une même bougie
+                previous["high"] = max(previous["high"], candle["high"])
+                previous["low"] = min(previous["low"], candle["low"])
+            # sinon : tache isolée (icône, pastille), ignorée
+        found = kept
 
     return [{k: v if k == "color" else float(v) for k, v in candle.items()} for _, candle in found]
