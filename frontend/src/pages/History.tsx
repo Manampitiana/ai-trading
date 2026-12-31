@@ -42,6 +42,17 @@ const labels: Record<string, string> = {
 export default function History() {
   const [items, setItems] = useState<Analysis[] | null>(null)
   const [error, setError] = useState('')
+  const [opened, setOpened] = useState('')
+
+  async function remove(id: string) {
+    if (!window.confirm('Supprimer cette analyse et ses images ?')) return
+    try {
+      await api(`/analyses/${id}`, { method: 'DELETE' })
+      setItems((list) => list?.filter((a) => a.id !== id) ?? null)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
 
   useEffect(() => {
     const load = () => api('/analyses').then(setItems).catch((e: Error) => setError(e.message))
@@ -67,6 +78,13 @@ export default function History() {
             <span className="text-sm text-ink/70">{new Date(a.created_at).toLocaleString('fr-FR')}</span>
             <span className="text-sm">{a.decision ?? labels[a.status]}{(a.decision === 'BUY' || a.decision === 'SELL') && ' (expérimental)'}</span>
             {a.quality?.issues.map((issue) => <p key={issue} className="w-full text-sm text-wait">{issue}</p>)}
+            <div className="flex w-full gap-4 text-sm">
+              <button type="button" onClick={() => setOpened(opened === a.id ? '' : a.id)} aria-expanded={opened === a.id} className="py-2 underline">
+                {opened === a.id ? 'Masquer les détails' : 'Voir les détails'}
+              </button>
+              <button type="button" onClick={() => remove(a.id)} className="py-2 text-bear underline">Supprimer</button>
+            </div>
+            {opened === a.id && (<>
             {a.quality?.structure && (
               <div className="w-full text-sm">
                 <p>Tendance {a.quality.structure.trend}, {a.quality.structure.candles} bougies lues. {a.quality.structure.rule}.</p>
@@ -113,6 +131,7 @@ export default function History() {
             {a.quality?.ocr?.timeframe && a.quality.ocr.timeframe !== a.inputs[0]?.timeframe && (
               <p className="w-full text-sm text-bear">Le timeframe lu ne correspond pas à celui que vous avez choisi.</p>
             )}
+            </>)}
           </li>
         ))}
       </ul>

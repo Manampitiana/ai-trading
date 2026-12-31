@@ -34,6 +34,14 @@ class JournalController extends Controller
         return JournalTrade::create([...$data, 'user_id' => $request->user()->id]);
     }
 
+    public function destroy(Request $request, JournalTrade $trade)
+    {
+        abort_unless($trade->user_id === $request->user()->id, 404);
+        $trade->delete();
+
+        return response()->noContent();
+    }
+
     public function close(Request $request, JournalTrade $trade)
     {
         abort_unless($trade->user_id === $request->user()->id, 404);

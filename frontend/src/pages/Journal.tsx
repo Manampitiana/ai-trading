@@ -29,6 +29,16 @@ export default function Journal() {
     }
   }
 
+  async function remove(id: number) {
+    if (!window.confirm('Supprimer ce trade du journal ?')) return
+    try {
+      await api(`/journal-trades/${id}`, { method: 'DELETE' })
+      await load()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
   const closed = trades.filter((t) => t.r !== null)
   const total = (mode: string) => closed.filter((t) => t.mode === mode).reduce((sum, t) => sum + t.r!, 0)
 
@@ -56,6 +66,7 @@ export default function Journal() {
               {t.r !== null && <span className={t.r > 0 ? 'text-bull' : 'text-bear'}> : sortie {t.exit_price}, {t.r}R</span>}
             </p>
             {t.notes && <p className="mt-1 text-sm text-ink/70">{t.notes}</p>}
+            <button type="button" onClick={() => remove(t.id)} className="mt-2 py-2 text-sm text-bear underline">Supprimer</button>
             {t.r === null && (
               <form onSubmit={(e) => send(e, `/journal-trades/${t.id}`, 'PATCH')} className="mt-2 flex flex-wrap gap-2">
                 <input name="exit_price" type="number" step="any" required aria-label="Prix de sortie" placeholder="Prix de sortie" className="rounded-md border border-slate-300 px-3 py-2" />

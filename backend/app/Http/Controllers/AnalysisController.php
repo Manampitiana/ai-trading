@@ -29,6 +29,15 @@ class AnalysisController extends Controller
         return Storage::disk('local')->response($path);
     }
 
+    public function destroy(Request $request, AnalysisSession $analysis)
+    {
+        abort_unless($analysis->user_id === $request->user()->id, 404);
+        Storage::disk('local')->deleteDirectory('analyses/'.$analysis->id);
+        $analysis->delete();
+
+        return response()->noContent();
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

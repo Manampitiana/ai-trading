@@ -16,5 +16,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/journal-trades/{trade}', [JournalController::class, 'close']);
     Route::get('/analyses', [AnalysisController::class, 'index']);
     Route::post('/analyses', [AnalysisController::class, 'store']);
+    Route::delete('/analyses/{analysis}', [AnalysisController::class, 'destroy']);
+    Route::delete('/journal-trades/{trade}', [JournalController::class, 'destroy']);
     Route::get('/analyses/{analysis}/annotated-image', [AnalysisController::class, 'annotated']);
 });
