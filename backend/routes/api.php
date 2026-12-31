@@ -1,0 +1,20 @@
+<?php
+
+use App\Http\Controllers\AnalysisController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\JournalController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', fn (Request $request) => $request->user());
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/journal-trades', [JournalController::class, 'index']);
+    Route::post('/journal-trades', [JournalController::class, 'store']);
+    Route::patch('/journal-trades/{trade}', [JournalController::class, 'close']);
+    Route::get('/analyses', [AnalysisController::class, 'index']);
+    Route::post('/analyses', [AnalysisController::class, 'store']);
+    Route::get('/analyses/{analysis}/annotated-image', [AnalysisController::class, 'annotated']);
+});

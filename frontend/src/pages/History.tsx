@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../api'
+import AnnotatedImage from '../components/AnnotatedImage'
+
+type Analysis = {
+  id: string
+  created_at: string
+  decision: string | null
+  status: string
+  quality: {
+    issues: string[]
+    annotated?: boolean
+    structure?: {
+      trend: string
+      candles: number
+      rule: string
+      levels?: { kind: string; price: number; touches: number }[]
+      order_blocks?: { direction: string; low: number; high: number; mitigated: boolean }[]
+      retests?: { level: number; candles_ago: number; failed?: boolean }[]
+      decision?: {
+        reasons: string[]
+        setup?: { entry: number; stop_loss: number; targets: number[]; rr: number } | null
+      }
+      engulfings?: { direction: string; candles_ago: number }[]
+      events: { type: string; direction: string; level: number; candles_ago: number }[]
+    } | null
+    ocr?: { timeframe: string | null; scale: { labels: number } | null } | null
+  } | null
+  asset: { symbol: string }
+  inputs: { timeframe: string }[]
+}
+
+const labels: Record<string, string> = {
+  draft: 'En attente d’analyse',
+  queued: 'En file d’attente',
+  processing: 'Contrôle en cours',
+  checked: 'Qualité contrôlée',
+  failed: 'Échec du contrôle',
+}
+
+export default function History() {
+  const [items, setItems] = useState<Analysis[] | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const load = () => api('/analyses').then(setItems).catch((e: Error) => setError(e.message))
+    load()
+    const timer = setInterval(load, 5000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <>
+      <h1 className="text-2xl font-semibold md:text-3xl">Historique</h1>
+      {error && <p role="alert" className="mt-6 text-bear">{error}</p>}
+      {!items && !error && <p className="mt-6">Chargement…</p>}
+      {items?.length === 0 && (
+        <p className="mt-6 rounded-lg bg-white p-6">
+          Aucune analyse enregistrée. <Link to="/analyse" className="underline">Analyser un graphique</Link>
+        </p>
+      )}
+      <ul className="mt-6 divide-y divide-slate-200 rounded-lg bg-white empty:hidden">
+        {items?.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
+            <span className="font-medium">{a.asset.symbol} {a.inputs[0]?.timeframe}</span>
+            <span className="text-sm text-ink/70">{new Date(a.created_at).toLocaleString('fr-FR')}</span>
+            <span className="text-sm">{a.decision ?? labels[a.status]}{(a.decision === 'BUY' || a.decision === 'SELL') && ' (expérimental)'}</span>
+            {a.quality?.issues.map((issue) => <p key={issue} className="w-full text-sm text-wait">{issue}</p>)}
+            {a.quality?.structure && (
+              <div className="w-full text-sm">
+                <p>Tendance {a.quality.structure.trend}, {a.quality.structure.candles} bougies lues. {a.quality.structure.rule}.</p>
+                <ul>
+                  {a.quality.structure.events.map((e, i) => (
+                    <li key={i} className={e.direction === 'bullish' ? 'text-bull' : 'text-bear'}>
+                      {e.type} {e.direction === 'bullish' ? 'haussier' : 'baissier'} au niveau ≈ {e.level.toFixed(2)}, il y a {e.candles_ago} bougies
+                    </li>
+                  ))}
+                </ul>
+                <ul className="mt-2 text-ink/80">
+                  {a.quality.structure.levels?.map((l) => (
+                    <li key={l.price}>{l.kind} ≈ {l.price.toFixed(2)} ({l.touches} touches)</li>
+                  ))}
+                  {a.quality.structure.order_blocks?.map((b) => (
+                    <li key={b.low}>Order Block {b.direction === 'bullish' ? 'haussier' : 'baissier'} ≈ {b.low.toFixed(2)} – {b.high.toFixed(2)}{b.mitigated && ', déjà revisité'}</li>
+                  ))}
+                  {a.quality.structure.retests?.map((r, i) => (
+                    <li key={i}>Retest {r.failed ? 'échoué' : 'tenu'} de ≈ {r.level.toFixed(2)}, il y a {r.candles_ago} bougies</li>
+                  ))}
+                  {a.quality.structure.engulfings?.map((g) => (
+                    <li key={g.candles_ago}>Engulfing {g.direction === 'bullish' ? 'haussier' : 'baissier'}, il y a {g.candles_ago} bougies</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {a.quality?.structure?.decision && (
+              <div className="w-full rounded-md border-l-4 border-ink bg-paper p-3 text-sm">
+                <p className="mb-1 font-medium text-wait">Expérimental : ces règles ont perdu sur les données de 2025 (-17,4R sur 115 trades). Ne tradez pas sur ce seul signal.</p>
+                {a.quality.structure.decision.reasons.map((r) => <p key={r}>{r}</p>)}
+                {a.quality.structure.decision.setup && (
+                  <p className="mt-1 font-medium">
+                    Entry {a.quality.structure.decision.setup.entry.toFixed(2)}, SL {a.quality.structure.decision.setup.stop_loss.toFixed(2)}, {a.quality.structure.decision.setup.targets.map((t, i) => `TP${i + 1} ${t.toFixed(2)}`).join(', ')}, R:R 1:{a.quality.structure.decision.setup.rr}
+                  </p>
+                )}
+              </div>
+            )}
+            {a.quality?.annotated && <AnnotatedImage id={a.id} />}
+            {a.quality?.ocr && (
+              <p className="w-full text-sm text-ink/70">
+                Timeframe lu : {a.quality.ocr.timeframe ?? 'illisible'}. Échelle des prix : {a.quality.ocr.scale ? `calibrée sur ${a.quality.ocr.scale.labels} repères` : 'non fiable'}.
+              </p>
+            )}
+            {a.quality?.ocr?.timeframe && a.quality.ocr.timeframe !== a.inputs[0]?.timeframe && (
+              <p className="w-full text-sm text-bear">Le timeframe lu ne correspond pas à celui que vous avez choisi.</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

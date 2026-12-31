@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\CheckQuality;
+use App\Models\AnalysisSession;
+use App\Models\Asset;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class AnalysisController extends Controller
+{
+    public function index(Request $request)
+    {
+        return AnalysisSession::with(['asset', 'inputs'])
+            ->where('user_id', $request->user()->id)
+            ->latest()
+            ->limit(50)
+            ->get();
+    }
+
+    public function annotated(Request $request, AnalysisSession $analysis)
+    {
+        abort_unless($analysis->user_id === $request->user()->id, 404);
+        $path = dirname($analysis->inputs()->firstOrFail()->file_path).'/annotated.png';
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'image' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
+            'symbol' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9.\/_-]+$/'],
+            'timeframe' => ['required', 'in:H4,H1,M15,M5'],
+            'strategies' => ['required', 'array', 'min:1'],
+            'strategies.*' => ['string', 'max:50'],
+        ]);
+
+        $analysis = DB::transaction(function () use ($request, $data) {
+            $asset = Asset::firstOrCreate(['symbol' => strtoupper($data['symbol'])]);
+            $analysis = AnalysisSession::create([
+                'user_id' => $request->user()->id,
+                'asset_id' => $asset->id,
+                'strategies' => $data['strategies'],
+            ]);
+            $analysis->inputs()->create([
+                'timeframe' => $data['timeframe'],
+                'input_type' => 'screenshot',
+                'file_path' => $request->file('image')->store('analyses/'.$analysis->id, 'local'),
+            ]);
+
+            return $analysis;
+        });
+
+        $analysis->forceFill(['status' => 'queued'])->save();
+        CheckQuality::dispatch($analysis);
+
+        return response()->json($analysis->load(['asset', 'inputs']), 201);
+    }
+}

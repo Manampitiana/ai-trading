@@ -1,0 +1,48 @@
+import cv2
+import numpy as np
+
+
+def read_candles(img, scale):
+    """Lit les bougies rouges/vertes et convertit les pixels en prix (valeurs estimées)."""
+    height, width = img.shape[:2]
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    colors = {
+        "bull": cv2.inRange(hsv, (65, 100, 60), (100, 255, 255)),
+        "bear": cv2.inRange(hsv, (0, 100, 60), (8, 255, 255)) | cv2.inRange(hsv, (170, 100, 60), (179, 255, 255)),
+    }
+
+    def price(y):
+        return round(scale["a"] * y + scale["b"], 2)
+
+    found = []
+    for color, mask in colors.items():
+        mask[: int(height * 0.065)] = 0  # en-tête
+        mask[:, int(width * 0.9) :] = 0  # axe des prix
+        clean = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((4, 1), np.uint8))  # retire les pointillés
+        count, _, stats, _ = cv2.connectedComponentsWithStats(clean)
+        for x, y, w, h, _ in stats[1:count]:
+            if not (3 <= w <= 30 and h >= 4):
+                continue
+            rows = np.where((mask[y : y + h, x : x + w] > 0).sum(axis=1) >= max(3, 0.6 * w))[0]
+            if rows.size == 0:
+                continue
+            top, bottom = y + rows[0], y + rows[-1] + 1
+            opening, closing = (bottom, top) if color == "bull" else (top, bottom)
+            found.append((x + w / 2, {
+                "x": x + w / 2,
+                "color": color,
+                "open": price(opening),
+                "high": price(y),
+                "low": price(y + h),
+                "close": price(closing),
+            }))
+
+    found.sort(key=lambda item: item[0])
+    if len(found) > 2:
+        # les bougies sont régulièrement espacées : un grand vide marque les étiquettes de l'axe
+        xs = [x for x, _ in found]
+        pitch = float(np.median(np.diff(xs)))
+        end = next((i for i in range(1, len(xs)) if xs[i] - xs[i - 1] > 5 * pitch), len(xs))
+        found = found[:end]
+
+    return [{k: v if k == "color" else float(v) for k, v in candle.items()} for _, candle in found]

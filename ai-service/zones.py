@@ -1,0 +1,72 @@
+"""Règles : S/R = au moins 2 swings proches ; OB = dernière bougie opposée avant l'impulsion qui casse ;
+retest = retour sur le niveau cassé avec clôture du bon côté ; engulfing = corps englobant le corps opposé."""
+
+
+def tolerance(candles):
+    return sum(c["high"] - c["low"] for c in candles) / len(candles) * 0.5
+
+
+def support_resistance(candles, swings):
+    tol, groups = tolerance(candles), []
+    for price in sorted(s["price"] for s in swings):
+        if groups and price - groups[-1][0] <= tol:
+            groups[-1].append(price)
+        else:
+            groups.append([price])
+    close = candles[-1]["close"]
+    levels = [
+        {"price": round(sum(g) / len(g), 2), "touches": len(g)} for g in groups if len(g) >= 2
+    ]
+    for level in levels:
+        level["kind"] = "support" if level["price"] < close else "résistance"
+    return sorted(levels, key=lambda lv: abs(lv["price"] - close))[:3]
+
+
+def order_blocks(candles, events):
+    blocks = {}
+    for event in events:
+        bullish = event["direction"] == "bullish"
+        span = range(event["from"], event["at"] + 1)
+        start = (min if bullish else max)(span, key=lambda i: candles[i]["low" if bullish else "high"])
+        opposite = "bear" if bullish else "bull"
+        index = next((i for i in range(start, max(start - 10, -1), -1) if candles[i]["color"] == opposite), None)
+        if index is None:
+            continue
+        low, high = candles[index]["low"], candles[index]["high"]
+        later = candles[event["at"] + 1 :]
+        if any(c["close"] < low if bullish else c["close"] > high for c in later):
+            continue  # invalidé par une clôture au-delà de la zone
+        touched = any(c["low"] <= high if bullish else c["high"] >= low for c in later)
+        blocks[index] = {"direction": event["direction"], "low": low, "high": high,
+                         "index": index, "mitigated": touched}
+    return list(blocks.values())
+
+
+def retests(candles, events):
+    tol, found = tolerance(candles), []
+    for event in events:
+        sign = 1 if event["direction"] == "bullish" else -1
+        near = "low" if sign == 1 else "high"
+        after = candles[event["at"] + 1 :]
+        for offset, c in enumerate(after):
+            if (c[near] - event["level"]) * sign <= tol:
+                failed = any((k["close"] - event["level"]) * sign < 0 for k in after[offset:])
+                found.append({"level": event["level"], "direction": event["direction"],
+                              "candles_ago": len(after) - offset, "failed": failed})
+                break
+    return found
+
+
+def engulfings(candles, recent=3):
+    found = []
+    for i in range(max(1, len(candles) - recent), len(candles)):
+        prev, cur = candles[i - 1], candles[i]
+        if prev["color"] == cur["color"]:
+            continue
+        low, high = sorted((cur["open"], cur["close"]))
+        p_low, p_high = sorted((prev["open"], prev["close"]))
+        slack = (high - low) * 0.05  # marge pour l'imprécision de lecture
+        if high - low > p_high - p_low and low <= p_low + slack and high >= p_high - slack:
+            direction = "bullish" if cur["color"] == "bull" else "bearish"
+            found.append({"direction": direction, "candles_ago": len(candles) - i})
+    return found
