@@ -90,3 +90,18 @@ def fibonacci(swings):
             for r in (0.382, 0.5, 0.618, 0.786)
         ],
     }
+
+
+def rejections(candles, areas, recent=3):
+    """Mèche d'au moins 60 % de la bougie, clôture dans le tiers opposé, et au contact d'une zone."""
+    found = []
+    for i in range(max(0, len(candles) - recent), len(candles)):
+        c = candles[i]
+        size = c["high"] - c["low"]
+        if size <= 0 or not any(c["low"] <= top and c["high"] >= bottom for bottom, top in areas):
+            continue
+        if min(c["open"], c["close"]) - c["low"] >= 0.6 * size and c["close"] >= c["high"] - size / 3:
+            found.append({"direction": "bullish", "candles_ago": len(candles) - i})
+        elif c["high"] - max(c["open"], c["close"]) >= 0.6 * size and c["close"] <= c["low"] + size / 3:
+            found.append({"direction": "bearish", "candles_ago": len(candles) - i})
+    return found

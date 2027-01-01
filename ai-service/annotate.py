@@ -82,6 +82,12 @@ def draw(img, candles, structure, scale):
         py = y(candles[index]["low"]) + 22 if bullish else y(candles[index]["high"]) - 14
         text("ENG", x(index) - 10, py, GREEN if bullish else RED)
 
+    for rejection in structure.get("rejections", []):
+        index = len(candles) - rejection["candles_ago"]
+        bullish = rejection["direction"] == "bullish"
+        py = y(candles[index]["low"]) + 34 if bullish else y(candles[index]["high"]) - 26
+        text("REJ", x(index) - 10, py, GREEN if bullish else RED)
+
     fib = structure.get("fibonacci")
     if fib:
         for level in fib["levels"]:

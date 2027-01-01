@@ -41,7 +41,8 @@ class AnalysisController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'image' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
+            'csv' => ['nullable', 'file', 'extensions:csv', 'max:10240'],
+            'image' => ['required_without:csv', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
             'symbol' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9.\/_-]+$/'],
             'timeframe' => ['required', 'in:H4,H1,M15,M5'],
             'context_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
@@ -57,10 +58,13 @@ class AnalysisController extends Controller
                 'asset_id' => $asset->id,
                 'strategies' => $data['strategies'],
             ]);
+            $csv = $request->file('csv');
             $analysis->inputs()->create([
                 'timeframe' => $data['timeframe'],
-                'input_type' => 'screenshot',
-                'file_path' => $request->file('image')->store('analyses/'.$analysis->id, 'local'),
+                'input_type' => $csv ? 'ohlc' : 'screenshot',
+                'file_path' => $csv
+                    ? $csv->storeAs('analyses/'.$analysis->id, 'data.csv', 'local')
+                    : $request->file('image')->store('analyses/'.$analysis->id, 'local'),
             ]);
 
             if ($request->hasFile('context_image')) {

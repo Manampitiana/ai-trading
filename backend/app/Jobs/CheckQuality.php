@@ -45,8 +45,8 @@ class CheckQuality implements ShouldQueue
     {
         return Http::withHeaders(['X-Api-Key' => config('ai.key')])
             ->timeout(60)
-            ->attach('image', Storage::disk('local')->get($path), basename($path))
-            ->post(config('ai.url').'/quality', ['strategies' => implode(',', $this->analysis->strategies)])
+            ->attach(str_ends_with($path, '.csv') ? 'file' : 'image', Storage::disk('local')->get($path), basename($path))
+            ->post(config('ai.url').(str_ends_with($path, '.csv') ? '/ohlc' : '/quality'), ['strategies' => implode(',', $this->analysis->strategies)])
             ->throw()
             ->json();
     }

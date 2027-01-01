@@ -3,9 +3,11 @@ import cv2
 import numpy as np
 
 from candles import read_candles
+from main import build
+from ohlc import parse, render, timeframe
 from decision import decide, scenarios
 from structure import analyse
-from zones import engulfings, fibonacci, retests
+from zones import engulfings, fibonacci, rejections, retests
 
 
 def k(close, spread=1.0, color="bull"):
@@ -59,3 +61,22 @@ def test_fibonacci_sur_un_mouvement_haussier():
     result = fibonacci([{"kind": "low", "price": 100, "index": 1}, {"kind": "high", "price": 200, "index": 9}])
     assert result["levels"][1] == {"ratio": 0.5, "price": 150}
     assert result["levels"][2]["price"] == 138.2
+
+
+def test_rejection_haussiere_seulement_au_contact_d_une_zone():
+    candle = {"open": 108, "high": 110, "low": 100, "close": 109, "color": "bull"}
+    assert rejections([candle], [(100, 101)])[0]["direction"] == "bullish"
+    assert rejections([candle], [(120, 121)]) == []
+
+
+def test_un_export_mt5_produit_une_analyse_et_une_image():
+    rows = ["<DATE>\t<TIME>\t<OPEN>\t<HIGH>\t<LOW>\t<CLOSE>"]
+    for i in range(60):
+        base = 100 + (i % 10) + i / 10
+        rows.append(f"2026.01.01\t{i // 4:02d}:{i % 4 * 15:02d}:00\t{base}\t{base + 2}\t{base - 2}\t{base + 1}")
+    candles = parse("\n".join(rows).encode())
+    img, scale = render(candles)
+    structure, png = build(candles, img, scale, "")
+    assert timeframe(candles) == "M15"
+    assert structure["decision"]["decision"] in ("BUY", "SELL", "WAIT", "NO TRADE")
+    assert png
