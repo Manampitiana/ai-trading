@@ -33,6 +33,9 @@ const STRATEGIES = [
 const field =
   'mt-2 w-full rounded-xl border border-slate-200 bg-paper px-4 py-3 text-sm text-ink outline-none transition focus:border-ink focus:ring-2 focus:ring-ink/10'
 
+const SYMBOLS = ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'BTCUSD']
+const OTHER = 'autre'
+
 export default function NewAnalysis() {
   const [file, setFile] = useState<File | null>(null)
   const [contextFile, setContextFile] = useState<File | null>(null)
@@ -40,6 +43,7 @@ export default function NewAnalysis() {
   const [error, setError] = useState('')
   const [warning, setWarning] = useState('')
   const [busy, setBusy] = useState(false)
+  const [symbol, setSymbol] = useState(SYMBOLS[0])
   const [csvFile, setCsvFile] = useState<File | null>(null)
 
   const navigate = useNavigate()
@@ -439,19 +443,29 @@ export default function NewAnalysis() {
               <label className="block text-sm font-medium text-ink">
                 Symbole
 
+                <select
+                  name={symbol === OTHER ? undefined : 'symbol'}
+                  value={symbol}
+                  onChange={(e) => setSymbol(e.target.value)}
+                  className={field}
+                >
+                  {SYMBOLS.map((s) => <option key={s}>{s}</option>)}
+                  <option value={OTHER}>Autre symbole…</option>
+                </select>
+              </label>
+
+              {symbol === OTHER && (
                 <input
                   name="symbol"
                   required
                   maxLength={20}
+                  pattern="[A-Za-z0-9./_\-]+"
+                  aria-label="Autre symbole"
                   className={field}
-                  placeholder="Ex : XAUUSD"
+                  placeholder="Ex : NAS100"
                   autoComplete="off"
                 />
-
-                <span className="mt-1 block text-xs text-ink/45">
-                  Exemple : EURUSD, XAUUSD, BTCUSD
-                </span>
-              </label>
+              )}
 
               <label className="block text-sm font-medium text-ink">
                 Timeframe principal
@@ -544,18 +558,18 @@ export default function NewAnalysis() {
             </button>
 
             <p className="mt-3 text-center text-xs leading-relaxed text-ink/50">
-              {file
-                ? 'Votre graphique est prêt à être envoyé.'
-                : 'Importez un graphique pour continuer.'}
+              {file || csvFile
+                ? 'Vos données sont prêtes à être envoyées.'
+                : 'Importez un graphique ou un fichier CSV pour continuer.'}
             </p>
 
             <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
               <p className="text-xs font-bold text-amber-800">
                 Information importante
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-amber-800/80">
-                Le moteur d'analyse n'est pas encore connecté :
-                aucune décision automatique n'est produite.
+              <p className="mt-1 text-xs leading-relaxed text-amber-700">
+                Les signaux BUY et SELL sont expérimentaux : leurs règles ne se sont pas
+                montrées rentables en backtest. La décision reste la vôtre.
               </p>
             </div>
           </section>
