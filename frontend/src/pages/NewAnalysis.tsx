@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import NewsFilter from '../components/NewsFilter'
 
 const MAX_SIZE = 10 * 1024 * 1024
 
@@ -188,6 +189,8 @@ export default function NewAnalysis() {
           </button>
         </div>
       )}
+
+      <NewsFilter />
 
       <form
         onSubmit={submit}

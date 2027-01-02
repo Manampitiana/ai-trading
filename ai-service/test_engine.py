@@ -7,7 +7,7 @@ from main import build
 from ohlc import parse, render, timeframe
 from decision import decide, scenarios
 from structure import analyse
-from zones import engulfings, fibonacci, rejections, retests
+from zones import engulfings, fibonacci, liquidity, rejections, retests
 
 
 def k(close, spread=1.0, color="bull"):
@@ -80,3 +80,10 @@ def test_un_export_mt5_produit_une_analyse_et_une_image():
     assert timeframe(candles) == "M15"
     assert structure["decision"]["decision"] in ("BUY", "SELL", "WAIT", "NO TRADE")
     assert png
+
+
+def test_equal_highs_tant_qu_ils_ne_sont_pas_depasses():
+    swings = [{"kind": "high", "price": 110, "index": 0}, {"kind": "high", "price": 110.1, "index": 2}]
+    candles = [k(100), k(100), k(100), k(100)]
+    assert liquidity(candles, swings)[0]["price"] == 110.1
+    assert liquidity(candles + [k(112)], swings) == []

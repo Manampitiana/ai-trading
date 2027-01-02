@@ -12,7 +12,7 @@ from ocr import read_chart
 from ohlc import parse, render, timeframe
 from structure import analyse
 from version import engine_info
-from zones import engulfings, fibonacci, order_blocks, rejections, retests, support_resistance
+from zones import engulfings, fibonacci, liquidity, order_blocks, rejections, retests, support_resistance
 
 API_KEY = os.environ.get("AI_SERVICE_KEY", "")
 app = FastAPI(title="AI Trading Analyzer - service IA")
@@ -38,6 +38,7 @@ def build(found, img, scale, strategies):
     structure["order_blocks"] = order_blocks(closed, structure["events"])
     structure["retests"] = retests(closed, structure["events"])
     structure["engulfings"] = engulfings(closed)
+    structure["liquidity"] = liquidity(closed, structure["swings"])
     structure["decision"] = decide(closed, structure)
     # zones : niveaux S/R, Order Blocks et niveaux cassés
     areas = [(lv["price"], lv["price"]) for lv in structure["levels"]]
@@ -52,7 +53,7 @@ def build(found, img, scale, strategies):
     if not chosen("Structure"):
         hidden += ["events", "swings"]
     if not chosen("Smart Money"):
-        hidden += ["fvg", "order_blocks"]
+        hidden += ["fvg", "order_blocks", "liquidity"]
     if not chosen("Price Action"):
         hidden += ["levels", "retests", "engulfings", "rejections"]
     annotated = draw(img, found[:-1], {**structure, **{key: [] for key in hidden}}, scale)

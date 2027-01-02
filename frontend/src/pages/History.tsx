@@ -30,6 +30,7 @@ type Analysis = {
     candles?: number
     structure?: {
       trend: string
+      liquidity?: { type: string; price: number }[]
       rejections?: { direction: string; candles_ago: number }[]
       fibonacci?: {
         high: number
@@ -639,6 +640,23 @@ export default function History() {
                           />
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* LIQUIDITÉ */}
+                  {uses(a, 'Smart Money') && !!a.quality?.structure?.liquidity?.length && (
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-ink/50">
+                        Liquidité probable
+                      </h4>
+                      <ul className="mt-2 text-sm text-ink/70">
+                        {a.quality.structure.liquidity.map((l) => (
+                          <li key={`${l.type}-${l.price}`}>
+                            {l.type === 'EQH' ? 'Equal highs' : 'Equal lows'} ≈ {price(l.price)}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-2 text-xs text-ink/50">Zone probable de stops : la liquidité réelle n’est pas visible sur un graphique.</p>
                     </div>
                   )}
 

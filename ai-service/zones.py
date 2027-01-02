@@ -105,3 +105,18 @@ def rejections(candles, areas, recent=3):
         elif c["high"] - max(c["open"], c["close"]) >= 0.6 * size and c["close"] <= c["low"] + size / 3:
             found.append({"direction": "bearish", "candles_ago": len(candles) - i})
     return found
+
+
+def liquidity(candles, swings):
+    """Equal highs / equal lows : deux swings presque au même prix, pas encore dépassés."""
+    tol, found = tolerance(candles) * 0.3, []
+    for kind, key, sign, name in (("high", "high", 1, "EQH"), ("low", "low", -1, "EQL")):
+        points = [s for s in swings if s["kind"] == kind]
+        for first, second in zip(points, points[1:]):
+            if abs(first["price"] - second["price"]) > tol:
+                continue
+            level = max(first["price"] * sign, second["price"] * sign) * sign
+            if any(c[key] * sign > level * sign for c in candles[second["index"] + 1 :]):
+                continue  # liquidité déjà prise
+            found.append({"type": name, "price": level, "from": first["index"]})
+    return sorted(found, key=lambda z: z["from"])[-3:]

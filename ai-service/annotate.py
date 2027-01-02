@@ -88,6 +88,12 @@ def draw(img, candles, structure, scale):
         py = y(candles[index]["low"]) + 34 if bullish else y(candles[index]["high"]) - 26
         text("REJ", x(index) - 10, py, GREEN if bullish else RED)
 
+    for pool in structure.get("liquidity", []):
+        py = y(pool["price"])
+        for px in range(x(pool["from"]), end, 6):  # pointillés fins
+            cv2.line(out, (px, py), (px + 2, py), (0, 140, 230), 1)
+        text(pool["type"], x(pool["from"]), py - 4 if pool["type"] == "EQH" else py + 13, (0, 110, 200))
+
     fib = structure.get("fibonacci")
     if fib:
         for level in fib["levels"]:
