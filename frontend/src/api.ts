@@ -15,6 +15,10 @@ export async function api(path: string, options: RequestInit = {}) {
     if (location.pathname !== '/connexion') location.assign('/connexion')
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null)
+  // erreur interne : ne jamais afficher le détail technique (requête SQL, etc.)
+  if (res.status >= 500) {
+    throw new Error('Serveur indisponible. Vérifiez que MariaDB et l’application sont démarrés.')
+  }
   if (!res.ok) {
     throw new Error(
       res.status === 429 ? 'Trop de tentatives. Réessayez dans une minute.' : data?.message ?? 'Serveur indisponible.',

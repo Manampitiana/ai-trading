@@ -1,6 +1,6 @@
-
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api'
+import JournalStats from '../components/JournalStats'
 
 type Trade = {
   id: number
@@ -308,6 +308,8 @@ export default function Journal() {
         </div>
 
       </section>
+
+      <JournalStats trades={trades} />
 
       {/* ADD TRADE */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

@@ -8,6 +8,8 @@ import History from './pages/History'
 import Login from './pages/Login'
 import Journal from './pages/Journal'
 import Risk from './pages/Risk'
+import Account from './pages/Account'
+import NotFound from './pages/NotFound'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
@@ -21,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
           <Route path="historique" element={<History />} />
           <Route path="journal" element={<Journal />} />
           <Route path="risque" element={<Risk />} />
+          <Route path="compte" element={<Account />} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

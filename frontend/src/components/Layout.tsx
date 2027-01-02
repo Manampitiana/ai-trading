@@ -8,6 +8,25 @@ import {
 } from 'react-router-dom'
 import { api, getToken } from '../api'
 
+const LOCK = 'M6 10h12a2 2 0 012 2v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7a2 2 0 012-2zM8 10V7a4 4 0 018 0v3'
+
+function Icon({ d, className }: { d: string; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  )
+}
+
 const links = [
   {
     to: '/',
@@ -215,6 +234,10 @@ export default function Layout() {
             </p>
           </div>
 
+          <NavLink to="/compte" className="mb-1 flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-white/65 hover:bg-white/10 hover:text-white">
+            <Icon d={LOCK} className="size-5" />
+            Mot de passe
+          </NavLink>
           <button
             type="button"
             onClick={logout}
@@ -244,6 +267,8 @@ export default function Layout() {
             {loggingOut ? 'Déconnexion...' : 'Déconnexion'}
           </button>
         </div>
+
+        <NavLink to="/compte" className="ml-auto rounded-lg px-2 py-2 text-xs text-white/70 hover:text-white md:hidden">Compte</NavLink>
 
         {/* Mobile logout */}
         <button

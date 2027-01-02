@@ -11,6 +11,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', fn (Request $request) => $request->user());
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::put('/auth/password', [AuthController::class, 'password'])->middleware('throttle:5,1');
     Route::get('/journal-trades', [JournalController::class, 'index']);
     Route::post('/journal-trades', [JournalController::class, 'store']);
     Route::patch('/journal-trades/{trade}', [JournalController::class, 'close']);

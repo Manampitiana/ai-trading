@@ -28,6 +28,21 @@ class AuthController extends Controller
         ];
     }
 
+    public function password(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password:sanctum'],
+            'password' => ['required', 'string', 'min:12', 'confirmed', 'different:current_password'],
+        ]);
+
+        $user = $request->user();
+        $user->update(['password' => $data['password']]);
+        // ferme les autres sessions
+        $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+
+        return response()->noContent();
+    }
+
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
