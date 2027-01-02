@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import {
   NavLink,
@@ -34,6 +33,12 @@ const links = [
     short: 'Journal',
     icon: 'M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h3',
   },
+  {
+    to: '/risque',
+    label: 'Calcul du risque',
+    short: 'Risque',
+    icon: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
+  },
 ]
 
 export default function Layout() {
@@ -49,11 +54,6 @@ export default function Layout() {
     return <Navigate to="/connexion" replace />
   }
 
-  const activePage = links.find((link) =>
-    link.to === '/'
-      ? pathname === '/'
-      : pathname.startsWith(link.to)
-  )
 
   async function logout() {
     if (loggingOut) return
@@ -121,7 +121,7 @@ export default function Layout() {
           aria-label="Navigation principale"
           className="
             fixed inset-x-0 bottom-0 z-40
-            grid grid-cols-4 gap-1
+            grid grid-cols-5 gap-1
             border-t border-white/10
             bg-ink px-2 pt-2
             pb-[calc(0.5rem+env(safe-area-inset-bottom))]
@@ -269,32 +269,6 @@ export default function Layout() {
         md:px-8 md:py-8 md:pb-10
         lg:px-10
       ">
-
-        {/* Page heading */}
-        <div className="
-          mb-6 flex items-center justify-between
-          border-b border-ink/10 pb-4
-        ">
-          <div>
-            <p className="text-xs font-medium text-ink/45">
-              AI Trading Analyzer / Workspace
-            </p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-ink">
-              {activePage?.label ?? 'Espace de travail'}
-            </h1>
-          </div>
-
-          <div className="
-            hidden items-center gap-2 rounded-full
-            border border-bull/20 bg-bull/5
-            px-3 py-2 sm:flex
-          ">
-            <span className="size-2 rounded-full bg-bull" />
-            <span className="text-xs font-medium text-ink/70">
-              Trading Workspace
-            </span>
-          </div>
-        </div>
 
         <Outlet />
 
